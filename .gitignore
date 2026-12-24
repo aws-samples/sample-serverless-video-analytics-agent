@@ -1,0 +1,112 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+env/
+venv/
+ENV/
+build/
+dist/
+*.egg-info/
+pip-log.txt
+pip-delete-this-directory.txt
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*.sublime-project
+*.sublime-workspace
+
+# OS
+.DS_Store
+Thumbs.db
+*.bak
+*~
+
+# API specific - data, uploads, reports
+uploads/*
+!uploads/.gitkeep
+
+# Biometric data - NEVER commit videos or health reports
+data/*.mp4
+data/*.avi
+data/*.mov
+data/*.mkv
+data/*.webm
+!data/.gitkeep
+
+# Health reports - contain derived biometric data
+reports/*.json
+reports/*.txt
+reports/*.csv
+!reports/.gitkeep
+
+# Local documentation drafts
+docs/
+
+# Ignore all generated reports
+reports/*
+!reports/.gitkeep
+
+# Logs
+*.log
+logs/
+deployment.log
+
+# Environment variables (NEVER COMMIT!)
+.env
+.env.local
+.env.*.local
+*.env
+
+# AWS credentials (NEVER COMMIT!)
+*.pem
+*.key
+credentials
+aws-credentials.txt
+API_KEY.txt
+
+# Temporary files
+*.tmp
+*.temp
+/tmp/
+response.json
+
+# Test coverage
+.coverage
+htmlcov/
+.pytest_cache/
+
+# Jupyter Notebooks
+.ipynb_checkpoints/
+*.ipynb
+
+# macOS
+.AppleDouble
+.LSOverride
+Icon
+._*
+
+# Windows
+desktop.ini
+$RECYCLE.BIN/
+
+# Linux
+*~
+.directory
+.Trash-*
+
+# IDE and local development files
+.kiro/
+.apex/
+.workflow-state/
+project-doc/
+
+# Security review working files
+PCSR_*.md
+verify_pcsr_fixes.sh
