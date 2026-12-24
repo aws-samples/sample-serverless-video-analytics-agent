@@ -18,7 +18,7 @@ NC='\033[0m'
 
 # Configuration
 FUNCTION_NAME="${FUNCTION_NAME:-facetohealth-api}"
-API_NAME="${API_NAME:-facetohealth-api}"
+API_NAME="${API_NAME:-${FUNCTION_NAME}-api}"
 AUTHORIZER_NAME="facetohealth-authorizer"
 REGION="${AWS_REGION:-us-east-1}"
 

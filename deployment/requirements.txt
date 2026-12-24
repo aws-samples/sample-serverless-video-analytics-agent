@@ -4,7 +4,7 @@
 # Main project dependencies
 flask>=3.1.3
 flask-cors>=6.0.0
-opencv-python>=4.8.1.78
+opencv-python>=4.8.1.78,<5  # OpenCV 5 removes cv2.CascadeClassifier
 numpy>=1.24.0
 scipy>=1.11.0
 

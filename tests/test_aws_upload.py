@@ -3,12 +3,13 @@
 Quick test script for AWS API video upload flow
 """
 
+import os
 import requests
 import json
 from pathlib import Path
 
 # AWS API Configuration
-API_ENDPOINT = "https://tq4p861k5j.execute-api.us-east-1.amazonaws.com/api/v1"
+API_ENDPOINT = os.environ.get("API_ENDPOINT", "https://<api-id>.execute-api.<region>.amazonaws.com").rstrip("/") + "/api/v1"
 
 # Load API key
 API_KEY = Path("API_KEY.txt").read_text().strip()

@@ -44,7 +44,7 @@ cat ../../API_KEY.txt  # SAVE THIS KEY!
 
 # 7. Test API with authentication
 curl -H "x-api-key: $(cat ../../API_KEY.txt)" \
-  https://tq4p861k5j.execute-api.us-east-1.amazonaws.com/api/v1/health
+  https://<api-id>.execute-api.<region>.amazonaws.com/api/v1/health
 
 # 8. Run full test suite
 cd ../../deployment
@@ -206,13 +206,13 @@ API_BASE_URL = 'https://{your-api-id}.execute-api.us-east-1.amazonaws.com/api/v1
 ```bash
 # With API key (required after security setup)
 curl -H "x-api-key: $(cat API_KEY.txt)" \
-  https://tq4p861k5j.execute-api.us-east-1.amazonaws.com/api/v1/health
+  https://<api-id>.execute-api.<region>.amazonaws.com/api/v1/health
 ```
 
 ### API Info
 ```bash
 curl -H "x-api-key: $(cat API_KEY.txt)" \
-  https://tq4p861k5j.execute-api.us-east-1.amazonaws.com/api/v1/info
+  https://<api-id>.execute-api.<region>.amazonaws.com/api/v1/info
 ```
 
 ### Video Analysis
@@ -220,7 +220,7 @@ curl -H "x-api-key: $(cat API_KEY.txt)" \
 curl -X POST \
   -H "x-api-key: $(cat API_KEY.txt)" \
   -F "video=@data/test-video.mp4" \
-  https://tq4p861k5j.execute-api.us-east-1.amazonaws.com/api/v1/analyze
+  https://<api-id>.execute-api.<region>.amazonaws.com/api/v1/analyze
 ```
 
 ### Automated Test Suite
@@ -428,14 +428,12 @@ facetohealth-api/
 
 ### In This Folder
 - **[API_INTEGRATION_GUIDE.md](API_INTEGRATION_GUIDE.md)** - Complete API docs for UI engineers
-- **[COMPLETE_DEPLOYMENT_STEPS.md](COMPLETE_DEPLOYMENT_STEPS.md)** - Detailed deployment history
 - **[ARCHITECTURE.md](ARCHITECTURE.md)** - System architecture diagrams
 
 ### In deployment_scripts/
 - **[README.md](../deployment_scripts/README.md)** - Deployment scripts overview
 - **[QUICKSTART.md](../deployment_scripts/QUICKSTART.md)** - 3-step quick start
 - **[DEPLOYMENT_GUIDE.md](../deployment_scripts/DEPLOYMENT_GUIDE.md)** - Complete walkthrough
-- **[ARCHITECTURE.md](../deployment_scripts/ARCHITECTURE.md)** - Architecture diagrams
 - **[INDEX.md](../deployment_scripts/INDEX.md)** - File navigation
 - **[SUMMARY.md](../deployment_scripts/SUMMARY.md)** - Package summary
 
@@ -462,7 +460,7 @@ cd security && ./deploy_security.sh
 ```bash
 # With API key
 curl -H "x-api-key: $(cat API_KEY.txt)" \
-  https://tq4p861k5j.execute-api.us-east-1.amazonaws.com/api/v1/health
+  https://<api-id>.execute-api.<region>.amazonaws.com/api/v1/health
 
 # Full test suite
 cd deployment && python3 test_api.py

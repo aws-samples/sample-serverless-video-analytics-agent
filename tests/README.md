@@ -6,8 +6,6 @@ This folder contains all test scripts for the FaceToHealth API.
 
 ### Local API Tests
 - **test_local_api.py** - Test local API endpoints (from util/)
-- **test_agent_endpoint.py** - Test agent endpoint functionality
-- **test_agent_simple.sh** - Simple agent endpoint test script
 
 ### AWS Deployment Tests
 - **test_deployment_api.py** - Test deployed Lambda API (from deployment/)
@@ -42,18 +40,20 @@ python tests/test_deployment_api.py
 ./tests/test_deployment_upload.sh
 ```
 
-### Test Agent Endpoint
+### Test the AgentCore Gateway (Path B)
 ```bash
-# Simple test
-./tests/test_agent_simple.sh
+export GATEWAY_URL=<MCP URL printed by deployment_scripts/step11_create_agentcore_gateway.sh>
+python tests/test_agentcore_gateway.py
+```
 
-# Full test
-python tests/test_agent_endpoint.py
+### Offline unit tests
+```bash
+python -m pytest tests/test_lambda_handler.py
 ```
 
 ## Requirements
 
 - Active Python virtual environment (.venv)
-- API_KEY.txt in root directory (for AWS tests)
+- API_KEY.txt in root directory and `API_ENDPOINT` set (for AWS tests)
 - Running local API (for local tests)
 - Deployed Lambda function (for deployment tests)

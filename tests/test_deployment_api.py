@@ -4,13 +4,14 @@ Test script for FaceToHealth API deployed on AWS Lambda
 Tests all endpoints to validate deployment
 """
 
+import os
 import requests
 import json
 import sys
 from pathlib import Path
 
 # API Configuration
-API_BASE_URL = "https://tq4p861k5j.execute-api.us-east-1.amazonaws.com"
+API_BASE_URL = os.environ.get("API_ENDPOINT", "https://<api-id>.execute-api.<region>.amazonaws.com").rstrip("/")
 API_VERSION = "v1"
 API_ENDPOINT = f"{API_BASE_URL}/api/{API_VERSION}"
 

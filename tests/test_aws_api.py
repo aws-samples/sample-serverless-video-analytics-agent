@@ -4,13 +4,14 @@ Test script for deployed AWS API
 Tests video upload and analysis
 """
 
+import os
 import requests
 import json
 import time
 from pathlib import Path
 
 # API Configuration
-API_ENDPOINT = "https://tq4p861k5j.execute-api.us-east-1.amazonaws.com/api/v1"
+API_ENDPOINT = os.environ.get("API_ENDPOINT", "https://<api-id>.execute-api.<region>.amazonaws.com").rstrip("/") + "/api/v1"
 
 # Load API key
 with open('API_KEY.txt', 'r') as f:

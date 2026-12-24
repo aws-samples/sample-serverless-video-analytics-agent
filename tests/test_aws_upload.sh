@@ -1,7 +1,7 @@
 #!/bin/bash
 # Quick test script for AWS API video upload flow
 
-API_ENDPOINT="https://tq4p861k5j.execute-api.us-east-1.amazonaws.com/api/v1"
+API_ENDPOINT="${API_ENDPOINT:?Set API_ENDPOINT to https://<api-id>.execute-api.<region>.amazonaws.com}/api/v1"
 API_KEY=$(cat API_KEY.txt)
 
 echo "======================================================================"

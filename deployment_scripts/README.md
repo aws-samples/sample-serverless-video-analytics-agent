@@ -204,10 +204,10 @@ cd security
 # Generate new key
 NEW_KEY=$(openssl rand -hex 32)
 
-# Update authorizer
-aws lambda update-function-configuration \
-  --function-name facetohealth-authorizer \
-  --environment "Variables={API_KEY=$NEW_KEY}" \
+# Store it in AWS Secrets Manager (the authorizer reads the secret; its cache refreshes within 5 minutes)
+aws secretsmanager put-secret-value \
+  --secret-id facetohealth/api-key \
+  --secret-string "$NEW_KEY" \
   --region us-east-1
 
 # Save new key
@@ -371,9 +371,9 @@ chmod +x security/*.sh
 ## 🔒 Security Notes
 
 ### API Key Storage
-- API key is saved in `API_KEY.txt`
-- Add to `.gitignore` to prevent committing
-- Store securely (password manager, AWS Secrets Manager)
+- The API key is stored in AWS Secrets Manager (`facetohealth/api-key`); the authorizer reads it at run time
+- A local copy is saved in `API_KEY.txt`, which is git-ignored
+- For production, replace API keys with a JWT (Amazon Cognito) or IAM authorizer
 
 ### CORS Configuration
 - Default: `*` (all origins)
@@ -392,12 +392,10 @@ chmod +x security/*.sh
 - `../README.md` - Project overview
 - `../deployment/README.md` - Deployment guide
 - `../deployment/ARCHITECTURE.md` - Architecture diagrams
-- `../deployment/COMPLETE_DEPLOYMENT_STEPS.md` - Detailed history
+- `../deployment/API_INTEGRATION_GUIDE.md` - REST API reference
 
 ### Security Documentation
-- `../SECURITY_ANALYSIS.md` - Security audit
-- `../SECURITY_IMPLEMENTATION_COMPLETE.md` - Implementation details
-- `../API_QUICK_REFERENCE.md` - Quick reference
+- `../SECURITY.md` - Security guidance
 
 ---
 
