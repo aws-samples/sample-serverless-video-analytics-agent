@@ -1,0 +1,63 @@
+# Deployment artifacts
+*.zip
+lambda-package/
+build/
+dist/
+*.tar.gz
+
+# AWS credentials (NEVER COMMIT!)
+*.pem
+*.key
+credentials
+aws-credentials.txt
+.aws/
+
+# Temporary files
+*.log
+*.tmp
+*.temp
+/tmp/
+response.json
+event.json
+test-event.json
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.pyc
+
+# Docker
+.dockerignore
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+*.bak
+
+# Test outputs
+test-output/
+test-results/
+
+# CloudFormation
+*.template.json
+*.template.yaml
+packaged-template.yaml
+
+# Terraform (if used)
+.terraform/
+*.tfstate
+*.tfstate.backup
+.terraform.lock.hcl
+
+# CDK (if used)
+cdk.out/
+.cdk.staging/

@@ -1,0 +1,44 @@
+[
+  {
+    "name": "get_upload_url",
+    "description": "Step 1. Request a short-lived pre-signed S3 upload for one facial video (mp4, avi, mov or mkv, up to 100 MB). Returns s3_key and an upload object (url and fields) that the user's client posts the file to as multipart/form-data. Call this before analyze_video. Do not ask the user to paste video content into the chat.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "filename": {
+          "type": "string",
+          "description": "Original file name including extension, for example face.mp4"
+        }
+      },
+      "required": ["filename"]
+    }
+  },
+  {
+    "name": "analyze_video",
+    "description": "Step 2. Analyze a video that was already uploaded with get_upload_url. Estimates heart rate, respiratory rate and heart rate variability from facial video using photoplethysmography. Values are estimates for demonstration and are not clinically validated. The uploaded video is deleted after analysis. Returns results plus pre-signed report URLs that expire in 1 hour.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "s3_key": {
+          "type": "string",
+          "description": "The s3_key returned by get_upload_url, for example uploads/<id>_face.mp4"
+        }
+      },
+      "required": ["s3_key"]
+    }
+  },
+  {
+    "name": "get_report_url",
+    "description": "Return a new pre-signed download URL (valid for 1 hour) for a report produced by analyze_video.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "filename": {
+          "type": "string",
+          "description": "Report file name from the reports field of the analyze_video result"
+        }
+      },
+      "required": ["filename"]
+    }
+  }
+]
