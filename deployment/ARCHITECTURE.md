@@ -1,420 +1,95 @@
-# FaceToHealth API - Architecture Diagram
+# Architecture
 
-## High-Level Architecture
+**Non-production sample.** Vital sign values are estimates and are not clinically validated.
+Do not use real patient data or protected health information (PHI).
 
-```
-┌─────────────────────────────────────────────────────────────────────────┐
-│                          FaceToHealth API Architecture                   │
-│                                                                          │
-│  ┌────────────┐                                                         │
-│  │   Client   │  (UI, Mobile App, curl, Postman)                       │
-│  │  Browser   │                                                         │
-│  └──────┬─────┘                                                         │
-│         │                                                                │
-│         │ HTTPS                                                          │
-│         │                                                                │
-│         ▼                                                                │
-│  ┌─────────────────────────────────────────────────────────────┐       │
-│  │              API Gateway (HTTP API)                          │       │
-│  │  ┌────────────────────────────────────────────────────────┐ │       │
-│  │  │  Endpoint: tq4p861k5j.execute-api.us-east-1.amazonaws  │ │       │
-│  │  │  Protocol: HTTPS                                        │ │       │
-│  │  │  Type: HTTP API (Payload Format 2.0)                   │ │       │
-│  │  │  Routes:                                                │ │       │
-│  │  │    - $default (catch-all)                              │ │       │
-│  │  │  Stage: $default (auto-deploy)                         │ │       │
-│  │  └────────────────────────────────────────────────────────┘ │       │
-│  └──────────────────────────┬──────────────────────────────────┘       │
-│                             │                                            │
-│                             │ AWS_PROXY Integration                      │
-│                             │ (Payload Format 2.0)                       │
-│                             ▼                                            │
-│  ┌─────────────────────────────────────────────────────────────┐       │
-│  │              AWS Lambda Function                             │       │
-│  │  ┌────────────────────────────────────────────────────────┐ │       │
-│  │  │  Name: facetohealth-api                                │ │       │
-│  │  │  Runtime: Container (Python 3.13)                      │ │       │
-│  │  │  Memory: 3008 MB (3 GB)                                │ │       │
-│  │  │  Timeout: 300 seconds (5 minutes)                      │ │       │
-│  │  │  Ephemeral Storage: 2048 MB (2 GB)                     │ │       │
-│  │  │                                                         │ │       │
-│  │  │  Container Image:                                       │ │       │
-│  │  │  ┌──────────────────────────────────────────────────┐ │ │       │
-│  │  │  │  Base: AWS Lambda Python 3.13                    │ │ │       │
-│  │  │  │  ├─ System: mesa-libGL, libgomp                  │ │ │       │
-│  │  │  │  ├─ Python: OpenCV, NumPy, SciPy, Flask          │ │ │       │
-│  │  │  │  ├─ App: video_processor, face_detector          │ │ │       │
-│  │  │  │  │       vitals_analytics, report_generator      │ │ │       │
-│  │  │  │  └─ Handler: lambda_handler.py                   │ │ │       │
-│  │  │  └──────────────────────────────────────────────────┘ │ │       │
-│  │  │                                                         │ │       │
-│  │  │  Endpoints:                                             │ │       │
-│  │  │    GET  /api/v1/health    - Health check              │ │       │
-│  │  │    GET  /api/v1/info      - API information           │ │       │
-│  │  │    POST /api/v1/analyze   - Video analysis            │ │       │
-│  │  │    GET  /api/v1/reports/* - Download reports          │ │       │
-│  │  └────────────────────────────────────────────────────────┘ │       │
-│  └──────────────────────────┬──────────────────────────────────┘       │
-│                             │                                            │
-│                             │ boto3 SDK                                  │
-│                             ▼                                            │
-│  ┌─────────────────────────────────────────────────────────────┐       │
-│  │              Amazon S3 Bucket                                │       │
-│  │  ┌────────────────────────────────────────────────────────┐ │       │
-│  │  │  Name: facetohealth-storage-{YOUR_USERNAME}                  │ │       │
-│  │  │  Purpose: Store analysis reports                       │ │       │
-│  │  │  Access: Private (public access blocked)              │ │       │
-│  │  │                                                         │ │       │
-│  │  │  Structure:                                             │ │       │
-│  │  │    /reports/                                            │ │       │
-│  │  │      ├─ health_report_*.txt                            │ │       │
-│  │  │      └─ health_report_*.json                           │ │       │
-│  │  └────────────────────────────────────────────────────────┘ │       │
-│  └─────────────────────────────────────────────────────────────┘       │
-│                                                                          │
-└─────────────────────────────────────────────────────────────────────────┘
+## Components
 
-┌─────────────────────────────────────────────────────────────────────────┐
-│                        Supporting Services                               │
-│                                                                          │
-│  ┌─────────────────────────────────────────────────────────────┐       │
-│  │              Amazon ECR (Container Registry)                 │       │
-│  │  ┌────────────────────────────────────────────────────────┐ │       │
-│  │  │  Repository: facetohealth-api                          │ │       │
-│  │  │  Image: {YOUR_ACCOUNT_ID}.dkr.ecr.us-east-1.amazonaws.com  │ │       │
-│  │  │  Size: ~1.2 GB                                         │ │       │
-│  │  │  Tags: latest                                          │ │       │
-│  │  └────────────────────────────────────────────────────────┘ │       │
-│  └─────────────────────────────────────────────────────────────┘       │
-│                                                                          │
-│  ┌─────────────────────────────────────────────────────────────┐       │
-│  │              AWS IAM (Identity & Access Management)          │       │
-│  │  ┌────────────────────────────────────────────────────────┐ │       │
-│  │  │  Role: facetohealth-api-role                           │ │       │
-│  │  │  Policies:                                              │ │       │
-│  │  │    - AWSLambdaBasicExecutionRole (CloudWatch Logs)    │ │       │
-│  │  │    - S3Access (Read/Write to S3 bucket)               │ │       │
-│  │  │  Trust: lambda.amazonaws.com                           │ │       │
-│  │  └────────────────────────────────────────────────────────┘ │       │
-│  └─────────────────────────────────────────────────────────────┘       │
-│                                                                          │
-└─────────────────────────────────────────────────────────────────────────┘
+| Layer | Component | Configuration |
+|-------|-----------|---------------|
+| Interface | Amazon API Gateway HTTP API | Payload format 2.0, `$default` route, AWS_PROXY integration, throttling 10 requests/second (burst 20), 30-second integration timeout |
+| Interface | Lambda authorizer (`simple_authorizer.py`) | Python 3.12 zip, validates `x-api-key` against an AWS Secrets Manager secret with a constant-time comparison |
+| Interface | Amazon Bedrock AgentCore Gateway | MCP protocol, `AWS_IAM` inbound authorization, Lambda target with the tools in `agentcore_tool_schema.json` |
+| Processing | AWS Lambda function (`lambda_handler.py`) | Container image from `public.ecr.aws/lambda/python:3.12`, arm64, 3072 MB memory, 300-second timeout, 2048 MB ephemeral storage |
+| Processing | Amazon ECR | Private repository for the ~1.2 GB image |
+| Storage | Amazon S3 (one bucket) | `uploads/` for videos, `reports/` for reports; public access blocked, SSE-S3, TLS-only bucket policy, lifecycle expiry (uploads 1 day, reports 7 days) |
+| Security | AWS IAM | Function role: CloudWatch Logs plus `s3:GetObject`, `s3:PutObject`, `s3:DeleteObject` on the bucket objects. Gateway role: `lambda:InvokeFunction` on the function only |
+| Observability | Amazon CloudWatch, AWS CloudTrail | Alarms on cost, invocations, Lambda errors and API 4XX responses; multi-Region trail with log file validation |
 
-┌─────────────────────────────────────────────────────────────────────────┐
-│                    Monitoring & Observability                            │
-│                                                                          │
-│  ┌─────────────────────────────────────────────────────────────┐       │
-│  │              Amazon CloudWatch Logs                          │       │
-│  │  ┌────────────────────────────────────────────────────────┐ │       │
-│  │  │  Lambda Logs:                                           │ │       │
-│  │  │    /aws/lambda/facetohealth-api                        │ │       │
-│  │  │    - Automatic logging of all invocations              │ │       │
-│  │  │    - Error logs and stack traces                       │ │       │
-│  │  │    - Custom application logs                           │ │       │
-│  │  │                                                         │ │       │
-│  │  │  CloudTrail Logs:                                       │ │       │
-│  │  │    /aws/cloudtrail/facetohealth-api-trail              │ │       │
-│  │  │    - Real-time streaming of CloudTrail events          │ │       │
-│  │  │    - Searchable via CloudWatch Logs Insights           │ │       │
-│  │  └────────────────────────────────────────────────────────┘ │       │
-│  └─────────────────────────────────────────────────────────────┘       │
-│                                                                          │
-│  ┌─────────────────────────────────────────────────────────────┐       │
-│  │              AWS CloudTrail                                  │       │
-│  │  ┌────────────────────────────────────────────────────────┐ │       │
-│  │  │  Trail: facetohealth-api-trail                         │ │       │
-│  │  │  Type: Multi-region trail                              │ │       │
-│  │  │  Log File Validation: Enabled                          │ │       │
-│  │  │                                                         │ │       │
-│  │  │  What is logged:                                        │ │       │
-│  │  │    ✓ All Lambda function invocations                   │ │       │
-│  │  │    ✓ Lambda configuration changes                      │ │       │
-│  │  │    ✓ API Gateway API calls                             │ │       │
-│  │  │    ✓ S3 bucket operations                              │ │       │
-│  │  │    ✓ IAM role usage                                    │ │       │
-│  │  │    ✓ All management events                             │ │       │
-│  │  │                                                         │ │       │
-│  │  │  Storage:                                               │ │       │
-│  │  │    S3: facetohealth-api-cloudtrail-logs-*              │ │       │
-│  │  │    CloudWatch: /aws/cloudtrail/facetohealth-api-trail  │ │       │
-│  │  └────────────────────────────────────────────────────────┘ │       │
-│  └─────────────────────────────────────────────────────────────┘       │
-│                                                                          │
-│  Note: No CloudWatch Alarms or Dashboards configured                    │
-│        Manual monitoring via logs only                                  │
-│                                                                          │
-└─────────────────────────────────────────────────────────────────────────┘
-```
+## Request flow
 
-## Request Flow
-
-### 1. Health Check Request
-```
-Client → API Gateway → Lambda → Response
-  │         │            │
-  │         │            └─ Returns: {"status": "healthy", ...}
-  │         │
-  │         └─ Routes to Lambda via $default route
-  │
-  └─ GET https://tq4p861k5j.execute-api.us-east-1.amazonaws.com/api/v1/health
-```
-
-### 2. Video Analysis Request
-```
-Client → API Gateway → Lambda → S3
-  │         │            │       │
-  │         │            │       └─ Stores: health_report_*.txt/json
-  │         │            │
-  │         │            └─ Processes video:
-  │         │                 1. Extract frames
-  │         │                 2. Detect faces
-  │         │                 3. Extract PPG signal
-  │         │                 4. Calculate vitals
-  │         │                 5. Generate report
-  │         │                 6. Upload to S3
-  │         │                 7. Return analysis
-  │         │
-  │         └─ Forwards multipart/form-data
-  │
-  └─ POST https://tq4p861k5j.execute-api.us-east-1.amazonaws.com/api/v1/analyze
-     Body: video file (mp4, avi, mov, mkv)
-```
-
-### 3. Report Download Request
-```
-Client → API Gateway → Lambda → S3
-  │         │            │       │
-  │         │            │       └─ Generates pre-signed URL
-  │         │            │
-  │         │            └─ Returns: {"download_url": "https://s3...", ...}
-  │         │
-  │         └─ Routes request
-  │
-  └─ GET https://tq4p861k5j.execute-api.us-east-1.amazonaws.com/api/v1/reports/health_report_*.txt
-
-Client → S3 (via pre-signed URL) → Downloads file
-```
-
-## Data Flow
+The numbers match the callouts in the APG pattern diagram.
 
 ```
-┌──────────────┐
-│ Video Upload │
-└──────┬───────┘
-       │
-       ▼
-┌──────────────────────────────────────┐
-│ API Gateway                          │
-│ - Receives multipart/form-data       │
-│ - Forwards to Lambda                 │
-└──────┬───────────────────────────────┘
-       │
-       ▼
-┌──────────────────────────────────────┐
-│ Lambda Function                      │
-│ 1. Parse multipart data              │
-│ 2. Save to /tmp/video_*.mp4          │
-│ 3. Process video:                    │
-│    ├─ Extract frames (OpenCV)        │
-│    ├─ Detect faces (Haar Cascade)    │
-│    ├─ Extract ROI (forehead)         │
-│    ├─ Calculate mean RGB per frame   │
-│    ├─ Apply bandpass filter          │
-│    ├─ FFT analysis                   │
-│    ├─ Calculate HR, HRV, RR          │
-│    └─ Generate health assessment     │
-│ 4. Create reports (txt, json)        │
-│ 5. Upload to S3                      │
-│ 6. Clean up /tmp                     │
-│ 7. Return analysis                   │
-└──────┬───────────────────────────────┘
-       │
-       ▼
-┌──────────────────────────────────────┐
-│ S3 Bucket                            │
-│ - Store reports                      │
-│ - Generate pre-signed URLs           │
-└──────────────────────────────────────┘
+ Web / mobile app                              AI agent (MCP client)
+   │ (1) HTTPS + x-api-key        (1b)/(4b)       │ (4) MCP over HTTPS, SigV4
+   ▼                         upload video         ▼
+ API Gateway HTTP API ──(2)── Lambda authorizer   AgentCore Gateway
+   │ (3) AWS_PROXY             │                   │ (5) invoke Lambda target
+   │                      Secrets Manager          │
+   └───────────────┐                   ┌───────────┘
+                   ▼                   ▼
+          Lambda function (container, arm64)  ◄── (6) image from Amazon ECR on cold start
+          (7) download video, run CV/PPG pipeline
+          (8) delete video, write reports, return pre-signed report URLs
+                   │
+     ┌─────────────┼───────────────┐
+     ▼             ▼               ▼
+  Amazon S3     CloudWatch (9)   CloudTrail (9)
+  uploads/, reports/
 ```
 
-## Security Architecture
+**Path A (REST API)**
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                      Security Layers                         │
-│                                                              │
-│  1. Transport Security                                       │
-│     ├─ HTTPS only (TLS 1.2+)                                │
-│     └─ API Gateway enforces HTTPS                           │
-│                                                              │
-│  2. Access Control                                           │
-│     ├─ IAM Role for Lambda                                  │
-│     ├─ Least privilege permissions                          │
-│     └─ S3 bucket: Private (public access blocked)           │
-│                                                              │
-│  3. Network Security                                         │
-│     ├─ Lambda: No VPC (public internet only)                │
-│     ├─ API Gateway: Public endpoint                         │
-│     └─ S3: Pre-signed URLs (time-limited)                   │
-│                                                              │
-│  4. Data Security                                            │
-│     ├─ Data in transit: HTTPS                               │
-│     ├─ Data at rest: S3 default encryption                  │
-│     └─ Temporary data: /tmp (ephemeral)                     │
-│                                                              │
-│  5. Monitoring & Audit                                       │
-│     ├─ CloudWatch Logs: All Lambda invocations              │
-│     ├─ CloudTrail: All API calls and changes                │
-│     └─ Manual monitoring via logs                           │
-│                                                              │
-└─────────────────────────────────────────────────────────────┘
-```
+1. The app calls `POST /api/v1/upload-url` with the API key. The function returns an S3 key and a
+   pre-signed POST (15-minute expiry, 100 MB limit). The app uploads the video directly to S3.
+2. API Gateway calls the Lambda authorizer for every request. Invalid or missing keys are rejected.
+3. The app calls `POST /api/v1/analyze` with `{"s3_key": ...}`. The request must finish within the
+   30-second HTTP API integration timeout.
 
-## Scalability & Performance
+**Path B (AI agent)**
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                   Scalability Characteristics                │
-│                                                              │
-│  API Gateway                                                 │
-│  ├─ Auto-scales to handle any request volume                │
-│  ├─ No configuration needed                                 │
-│  └─ Throttling: 10,000 requests/second (default)            │
-│                                                              │
-│  Lambda Function                                             │
-│  ├─ Concurrent executions: 1000 (default account limit)     │
-│  ├─ Auto-scales based on incoming requests                  │
-│  ├─ Cold start: ~3-5 seconds (container image)              │
-│  ├─ Warm start: ~100-200 ms                                 │
-│  └─ Processing time: 20-60 seconds per video                │
-│                                                              │
-│  S3 Bucket                                                   │
-│  ├─ Unlimited storage                                       │
-│  ├─ Auto-scales for any request volume                      │
-│  └─ 99.999999999% durability                                │
-│                                                              │
-│  Performance Optimization                                    │
-│  ├─ Lambda: 3 GB memory (more CPU)                          │
-│  ├─ Lambda: 2 GB ephemeral storage                          │
-│  ├─ API Gateway: HTTP API (lower latency than REST API)     │
-│  └─ Container: Optimized layers for fast cold starts        │
-│                                                              │
-└─────────────────────────────────────────────────────────────┘
-```
+4. The agent calls the `get_upload_url` tool through the AgentCore Gateway, the user's client uploads
+   the video to S3 with the pre-signed POST, and the agent calls `analyze_video` with the S3 key.
+5. The gateway assumes its service role and invokes the same Lambda function. The function detects
+   a gateway call from `context.client_context.custom['bedrockAgentCoreToolName']`. Path B is limited
+   by the 300-second Lambda timeout, not by the 30-second API Gateway timeout.
 
-## Cost Structure
+**Shared**
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                      Cost Breakdown                          │
-│                                                              │
-│  Lambda                                                      │
-│  ├─ Requests: $0.20 per 1M requests                         │
-│  ├─ Duration: $0.0000166667 per GB-second                   │
-│  └─ Estimated: ~$0.50/month (1000 requests)                 │
-│                                                              │
-│  API Gateway                                                 │
-│  ├─ Requests: $1.00 per 1M requests                         │
-│  └─ Estimated: ~$0.001/month (1000 requests)                │
-│                                                              │
-│  S3                                                          │
-│  ├─ Storage: $0.023 per GB/month                            │
-│  ├─ Requests: $0.0004 per 1000 PUT, $0.0004 per 1000 GET   │
-│  └─ Estimated: ~$0.10/month (100 reports)                   │
-│                                                              │
-│  ECR                                                         │
-│  ├─ Storage: $0.10 per GB/month                             │
-│  └─ Estimated: ~$0.12/month (1.2 GB image)                  │
-│                                                              │
-│  CloudWatch Logs                                             │
-│  ├─ Ingestion: $0.50 per GB                                 │
-│  ├─ Storage: $0.03 per GB/month                             │
-│  └─ Estimated: ~$0.50/month                                 │
-│                                                              │
-│  CloudTrail                                                  │
-│  ├─ Management Events: First trail free                     │
-│  ├─ S3 Storage: $0.023 per GB/month                         │
-│  └─ Estimated: ~$1.00/month                                 │
-│                                                              │
-│  Total Estimated Cost: ~$2-3/month (1000 requests)          │
-│                                                              │
-└─────────────────────────────────────────────────────────────┘
-```
+6. On a cold start, Lambda loads the container image from Amazon ECR.
+7. The function downloads the video to a private temporary directory and runs frame extraction,
+   Haar Cascade face detection, forehead region-of-interest selection, PPG signal construction,
+   FFT heart rate, Butterworth-filtered respiratory rate, and HRV.
+8. The function deletes the uploaded video, writes JSON and text reports to `reports/`, and returns
+   the results with pre-signed report URLs (1-hour expiry).
+9. Logs and metrics go to CloudWatch. CloudTrail records API activity.
 
-## Deployment Architecture
+## Why video bytes never pass through API Gateway or the agent
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                   Deployment Pipeline                        │
-│                                                              │
-│  Local Development                                           │
-│  ├─ Write code                                              │
-│  ├─ Test locally                                            │
-│  └─ Commit to Git                                           │
-│       │                                                      │
-│       ▼                                                      │
-│  Build Docker Image                                          │
-│  ├─ docker build (linux/amd64)                              │
-│  ├─ Include all dependencies                                │
-│  └─ Tag as latest                                           │
-│       │                                                      │
-│       ▼                                                      │
-│  Push to ECR                                                 │
-│  ├─ docker login (ECR)                                      │
-│  ├─ docker tag                                              │
-│  └─ docker push                                             │
-│       │                                                      │
-│       ▼                                                      │
-│  Update Lambda                                               │
-│  ├─ aws lambda update-function-code                         │
-│  └─ Wait for function to be active                          │
-│       │                                                      │
-│       ▼                                                      │
-│  Test Deployment                                             │
-│  ├─ curl health endpoint                                    │
-│  ├─ curl info endpoint                                      │
-│  └─ Test video analysis                                     │
-│       │                                                      │
-│       ▼                                                      │
-│  Monitor                                                     │
-│  ├─ CloudWatch Logs                                         │
-│  ├─ CloudTrail                                              │
-│  └─ Manual log review                                       │
-│                                                              │
-└─────────────────────────────────────────────────────────────┘
-```
+| Limit | Value | Effect |
+|-------|-------|--------|
+| Synchronous Lambda request and response | 6 MB each | A base64-encoded video over about 4 MB fails |
+| HTTP API integration timeout | 30 seconds | Path A analysis must finish within 30 seconds |
+| AgentCore Gateway invocation timeout | 15 minutes | Path B is bounded by the 300-second Lambda timeout |
+| Pre-signed POST policy | 100 MB | Enforced by S3 with `content-length-range` |
 
-## Region: us-east-1 (N. Virginia)
+Direct `multipart/form-data` upload to `/analyze` still works for videos under about 4 MB.
 
-All resources are deployed in the `us-east-1` region for:
-- Lower latency to US East Coast users
-- Availability of all AWS services
-- Cost optimization
-- Compliance with data residency requirements
+## Data lifecycle
 
-## High Availability
+| Data | Location | Removed |
+|------|----------|---------|
+| Uploaded video | `s3://<bucket>/uploads/` | Deleted by the function after analysis; lifecycle rule expires leftovers after 1 day |
+| Temporary files | Lambda ephemeral storage | Private directory removed at the end of each request |
+| Reports | `s3://<bucket>/reports/` | Lifecycle rule expires them after 7 days |
+| Report links | Pre-signed URLs | Expire after 1 hour |
+| Logs | CloudWatch Logs | Set a retention period; request bodies and videos are not logged |
 
-- **API Gateway**: Multi-AZ by default
-- **Lambda**: Multi-AZ by default
-- **S3**: Multi-AZ by default (99.99% availability)
-- **ECR**: Multi-AZ by default
+## Possible extensions
 
-## Disaster Recovery
-
-- **RTO (Recovery Time Objective)**: < 1 hour
-- **RPO (Recovery Point Objective)**: < 1 hour
-- **Backup Strategy**:
-  - Docker images: Versioned in ECR
-  - S3 data: Versioning enabled (optional)
-  - Infrastructure: Code-based (reproducible)
-
-## Future Enhancements
-
-1. **Authentication**: Add API Gateway authorizer (Cognito, API keys)
-2. **Custom Domain**: Route 53 + ACM certificate
-3. **Caching**: API Gateway caching for /info endpoint
-4. **Rate Limiting**: API Gateway throttling per client
-5. **Multi-Region**: Deploy to multiple regions for global access
-6. **CI/CD**: GitHub Actions or AWS CodePipeline
-7. **VPC**: Move Lambda to VPC for enhanced security
-8. **Database**: Add DynamoDB for user data and history
+- JWT (Amazon Cognito) or IAM authorizer instead of API keys
+- SSE-KMS with a customer managed key and S3 access logging
+- An asynchronous flow (Amazon SQS or AWS Step Functions) for analyses longer than 30 seconds on Path A
+- Persistent result storage for trends across sessions, with deletion on request
+- AWS WAF in front of API Gateway

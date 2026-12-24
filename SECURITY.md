@@ -79,9 +79,11 @@ If you choose to use this sample (for local testing only):
    - Use reverse proxy with explicit binding for any networked deployment
    - Never expose directly to internet
 
-## 🚫 Known Security Limitations
+## 🚫 Known Security Limitations (local Flask app)
 
-This sample has intentional limitations suitable only for local demonstration:
+The local development server (`src/api.py`, `util/run_api.sh`) has these intentional limitations.
+The AWS deployment adds API key authentication (key in AWS Secrets Manager), API Gateway
+throttling, HTTPS, an encrypted TLS-only S3 bucket, and lifecycle expiry of videos and reports.
 
 | Issue | Impact | Status |
 |-------|--------|--------|
@@ -107,10 +109,11 @@ This sample has intentional limitations suitable only for local demonstration:
 
 **Fix Applied:** Changed to bind 127.0.0.1 (localhost only)
 
-### D3: Requests Without Timeout
+### D3: Requests Without Timeout ✅ FIXED
+
 **Issue:** HTTP requests could hang indefinitely
 
-**Recommendation:** Add `timeout=` parameter to all `requests.*` calls
+**Fix Applied:** All `requests.*` calls pass `timeout=`
 
 **Example:**
 ```python
@@ -142,23 +145,17 @@ flask==3.0.3
 
 **Recommendation:** Add API key authentication and rate limiting before any networked deployment
 
-**Status:** Documented as localhost-only intent; must add auth before any network exposure
+**Status:** The local app is localhost-only. The AWS deployment protects every route with a Lambda
+authorizer that validates an API key stored in AWS Secrets Manager. For production, use a JWT
+(for example Amazon Cognito) or IAM authorizer instead of API keys.
 
 ---
 
 ## 🐛 Reporting Security Issues
 
-### For AWS Internal Users:
-If you discover a security vulnerability:
-
-1. **Do NOT** create a public GitHub issue
-2. Create a **SIM ticket** with classification: Security Vulnerability
-3. Contact the **AWS AppSec team** or your Security STL
-
-### For External Users:
-- Report via email to: [aws-security@amazon.com](mailto:aws-security@amazon.com)
-- Or create a private security advisory on GitHub
-
+If you discover a potential security issue in this project, notify AWS Security through the
+[vulnerability reporting page](https://aws.amazon.com/security/vulnerability-reporting/).
+Do **not** create a public GitHub issue.
 **Please include:**
 - Description of the vulnerability
 - Steps to reproduce
@@ -339,7 +336,7 @@ This sample is **not intended, designed, or approved** for:
 - Temporary video storage
 
 **Production Recommendations:**
-- ✅ Enable **encryption at rest** for all data stores (S3, DynamoDB)
+- ✅ Enable **encryption at rest** for all data stores (the sample enables SSE-S3 on its bucket)
 - ✅ Use **AWS KMS** customer-managed keys (CMKs)
 - ✅ Enforce **encryption in transit** (HTTPS/TLS 1.2+ only)
 - ✅ Implement **data retention policies** and lifecycle rules
@@ -446,12 +443,9 @@ This sample is **not intended, designed, or approved** for:
 
 ## 🐛 Reporting Security Issues
 
-If you discover a security vulnerability in this demo project:
-
-1. **Do NOT** create a public GitHub issue
-2. Report via GitHub Security Advisory (private disclosure)
-3. Or contact AWS Support for guidance
-
+If you discover a potential security issue in this project, notify AWS Security through the
+[vulnerability reporting page](https://aws.amazon.com/security/vulnerability-reporting/).
+Do **not** create a public GitHub issue.
 **Please include:**
 - Description of the vulnerability
 - Steps to reproduce
@@ -477,7 +471,7 @@ This demo has intentional limitations for simplicity:
 ### Data Protection
 - ❌ No field-level encryption
 - ❌ No data masking
-- ❌ No data retention enforcement
+- ⚠ Retention is enforced only by S3 lifecycle rules (uploads 1 day, reports 7 days) and deletion of each video after analysis
 - ❌ No audit trail for data access
 
 ### Network Security
@@ -523,8 +517,8 @@ pip list --outdated | grep boto3
 **Run these scans before deployment:**
 
 ```bash
-# Python security scan (AWS internal)
-holmes scan --path . --language python
+# Python static analysis
+bandit -r src deployment agent_integration.py
 
 # Dependency audit
 pip-audit -r requirements.txt
@@ -666,9 +660,13 @@ Example of production-hardened IAM policy for Lambda:
       "Effect": "Allow",
       "Action": [
         "s3:GetObject",
-        "s3:PutObject"
+        "s3:PutObject",
+        "s3:DeleteObject"
       ],
-      "Resource": "arn:aws:s3:::my-video-bucket/uploads/*",
+      "Resource": [
+        "arn:aws:s3:::<your-bucket>/uploads/*",
+        "arn:aws:s3:::<your-bucket>/reports/*"
+      ],
       "Condition": {
         "StringEquals": {
           "s3:x-amz-server-side-encryption": "aws:kms"

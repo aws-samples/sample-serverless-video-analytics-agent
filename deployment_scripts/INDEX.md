@@ -120,7 +120,6 @@ cd security
 | `../README.md` | Main project README |
 | `../deployment/README.md` | Deployment overview |
 | `../deployment/ARCHITECTURE.md` | Architecture diagrams |
-| `../deployment/COMPLETE_DEPLOYMENT_STEPS.md` | Detailed deployment history |
 | `../SECURITY_ANALYSIS.md` | Security audit report |
 | `../SECURITY_IMPLEMENTATION_COMPLETE.md` | Security implementation details |
 | `../API_QUICK_REFERENCE.md` | API usage quick reference |

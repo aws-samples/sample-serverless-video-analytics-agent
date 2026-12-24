@@ -1,7 +1,7 @@
 #!/bin/bash
 # Quick script to test video upload and analysis
 
-API_ENDPOINT="https://tq4p861k5j.execute-api.us-east-1.amazonaws.com/api/v1"
+API_ENDPOINT="${API_ENDPOINT:?Set API_ENDPOINT to https://<api-id>.execute-api.<region>.amazonaws.com}/api/v1"
 
 # Check if video file provided
 if [ -z "$1" ]; then

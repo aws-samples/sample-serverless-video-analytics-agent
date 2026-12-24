@@ -3,6 +3,7 @@ FaceToHealth API Integration Module for AI Agents
 Simple wrapper for agent/chatbot integration
 """
 
+import os
 import requests
 from pathlib import Path
 from typing import Dict, Optional, Union
@@ -22,7 +23,7 @@ class FaceToHealthAPI:
         Args:
             api_key: AWS API key. If None, loads from API_KEY.txt
         """
-        self.base_url = "https://tq4p861k5j.execute-api.us-east-1.amazonaws.com/api/v1"
+        self.base_url = os.environ.get("API_ENDPOINT", "https://<api-id>.execute-api.<region>.amazonaws.com").rstrip("/") + "/api/v1"
         
         # Load API key
         if api_key:

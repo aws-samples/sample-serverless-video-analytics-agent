@@ -143,7 +143,9 @@ echo -e "${BLUE}Testing CORS Configuration${NC}"
 echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
 echo ""
 
-API_ENDPOINT=$(aws apigatewayv2 get-api --api-id tq4p861k5j --region $REGION --query 'ApiEndpoint' --output text)
+API_NAME="${API_NAME:-${FUNCTION_NAME}-api}"
+API_ID=$(aws apigatewayv2 get-apis --region $REGION --query "Items[?Name=='$API_NAME'].ApiId" --output text)
+API_ENDPOINT=$(aws apigatewayv2 get-api --api-id "$API_ID" --region $REGION --query 'ApiEndpoint' --output text)
 API_KEY=$(cat ../API_KEY.txt 2>/dev/null || echo "")
 
 if [ -z "$API_KEY" ]; then

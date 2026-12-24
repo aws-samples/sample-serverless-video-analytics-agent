@@ -91,3 +91,36 @@ def test_analyze_deletes_uploaded_video(monkeypatch):
     status, body = lh.analyze_s3_video('uploads/abc_face.mp4')
     assert status == 200 and body['success']
     s3.delete_object.assert_called_once_with(Bucket=lh.S3_BUCKET, Key='uploads/abc_face.mp4')
+
+
+def test_run_analysis_uploads_reports_by_filename(monkeypatch, tmp_path):
+    """ReportGenerator returns full paths and base names; S3 keys must use base names."""
+    reports_dir = tmp_path / 'reports'
+
+    def fake_process(self_or_path, *args, **kwargs):
+        (reports_dir / 'health_report_1.txt').write_text('t')
+        (reports_dir / 'health_report_1.json').write_text('{}')
+        return {
+            'signal_data': {'total_frames': 10, 'face_detected_frames': 9},
+            'analysis': {},
+            'reports': {
+                'text_report': str(reports_dir / 'health_report_1.txt'),
+                'json_report': str(reports_dir / 'health_report_1.json'),
+                'text_filename': 'health_report_1.txt',
+                'json_filename': 'health_report_1.json',
+            },
+        }
+
+    processor = MagicMock()
+    processor.return_value.process_and_analyze.side_effect = fake_process
+    monkeypatch.setattr(lh, 'VideoProcessor', processor)
+    s3 = MagicMock()
+    s3.generate_presigned_url.return_value = 'https://example.com/signed'
+    monkeypatch.setattr(lh, 's3_client', s3)
+
+    body = lh.run_analysis(str(tmp_path / 'v.mp4'), str(tmp_path))
+    keys = sorted(call.args[2] for call in s3.upload_file.call_args_list)
+    assert keys == ['reports/health_report_1.json', 'reports/health_report_1.txt']
+    assert body['reports'] == {'text_filename': 'health_report_1.txt', 'json_filename': 'health_report_1.json'}
+    assert set(body['report_urls']) == {'text_filename', 'json_filename'}
+

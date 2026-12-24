@@ -20,7 +20,7 @@ NC='\033[0m'
 FUNCTION_NAME="${FUNCTION_NAME:-facetohealth-api}"
 REPOSITORY_NAME="${REPOSITORY_NAME:-facetohealth-api}"
 REGION="${AWS_REGION:-us-east-1}"
-API_ID="${API_ID:-tq4p861k5j}"
+API_ID="${API_ID:?Set API_ID to your HTTP API ID}"
 
 # Get account ID and ECR URI
 ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)

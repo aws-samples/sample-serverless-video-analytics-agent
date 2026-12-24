@@ -132,10 +132,10 @@ cat ../../API_KEY.txt
 NEW_KEY=$(openssl rand -hex 32)
 echo $NEW_KEY
 
-# Update authorizer
-aws lambda update-function-configuration \
-  --function-name facetohealth-authorizer \
-  --environment "Variables={API_KEY=$NEW_KEY}" \
+# Store it in AWS Secrets Manager (the authorizer reads the secret; its cache refreshes within 5 minutes)
+aws secretsmanager put-secret-value \
+  --secret-id facetohealth/api-key \
+  --secret-string "$NEW_KEY" \
   --region us-east-1
 
 # Save new key
@@ -145,7 +145,7 @@ echo $NEW_KEY > ../../API_KEY.txt
 ### Test API Key
 ```bash
 API_KEY=$(cat ../../API_KEY.txt)
-API_ENDPOINT="https://tq4p861k5j.execute-api.us-east-1.amazonaws.com"
+API_ENDPOINT="https://<api-id>.execute-api.<region>.amazonaws.com"
 
 # Should succeed
 curl -H "x-api-key: $API_KEY" "$API_ENDPOINT/api/v1/health"
@@ -239,7 +239,7 @@ aws lambda get-function-configuration \
 ```bash
 # Update throttling settings
 aws apigatewayv2 update-stage \
-  --api-id tq4p861k5j \
+  --api-id <api-id> \
   --stage-name '$default' \
   --route-settings '$default={ThrottlingBurstLimit=50,ThrottlingRateLimit=25}' \
   --region us-east-1
@@ -295,7 +295,7 @@ aws sns list-subscriptions-by-topic \
 ```bash
 # Delete authorizer
 aws apigatewayv2 delete-authorizer \
-  --api-id tq4p861k5j \
+  --api-id <api-id> \
   --authorizer-id gaviui \
   --region us-east-1
 
@@ -312,7 +312,7 @@ aws iam delete-role \
 ### Remove Rate Limiting
 ```bash
 aws apigatewayv2 update-stage \
-  --api-id tq4p861k5j \
+  --api-id <api-id> \
   --stage-name '$default' \
   --route-settings '$default={}' \
   --region us-east-1
@@ -357,7 +357,7 @@ aws cloudwatch delete-alarms \
 ```bash
 # Test API
 curl -H "x-api-key: $(cat ../../API_KEY.txt)" \
-  https://tq4p861k5j.execute-api.us-east-1.amazonaws.com/api/v1/health
+  https://<api-id>.execute-api.<region>.amazonaws.com/api/v1/health
 
 # View logs
 aws logs tail /aws/lambda/facetohealth-api --follow --region us-east-1

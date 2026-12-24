@@ -303,16 +303,17 @@ def run_analysis(video_path, work_dir):
     analysis = result['analysis']
 
     reports, report_urls = {}, {}
-    for report_type, report_file in result['reports'].items():
-        local_path = os.path.join(reports_dir, report_file) if report_file else None
-        if local_path and os.path.exists(local_path):
-            s3_client.upload_file(local_path, S3_BUCKET, f"{REPORT_PREFIX}{report_file}")
+    # ReportGenerator returns full paths (text_report, json_report) and base names
+    # (text_filename, json_filename). Upload by base name only.
+    for report_type in ('text_filename', 'json_filename'):
+        report_file = os.path.basename(result['reports'].get(report_type) or '')
+        local_path = os.path.join(reports_dir, report_file)
+        if report_file and os.path.isfile(local_path):
+            key = f"{REPORT_PREFIX}{report_file}"
+            s3_client.upload_file(local_path, S3_BUCKET, key)
             reports[report_type] = report_file
             report_urls[report_type] = s3_client.generate_presigned_url(
-                'get_object',
-                Params={'Bucket': S3_BUCKET, 'Key': f"{REPORT_PREFIX}{report_file}"},
-                ExpiresIn=REPORT_URL_EXPIRY)
-            _remove(local_path)
+                'get_object', Params={'Bucket': S3_BUCKET, 'Key': key}, ExpiresIn=REPORT_URL_EXPIRY)
 
     hr_data = analysis.get('heart_rate', {})
     hrv_data = analysis.get('hrv', {})
